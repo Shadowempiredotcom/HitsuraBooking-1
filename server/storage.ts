@@ -1,5 +1,6 @@
 import { type User, type InsertUser, type Service, type InsertService, type Appointment, type InsertAppointment, type Schedule, type InsertSchedule } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { SupabaseStorage } from "./lib/supabase-storage";
 
 export interface IStorage {
   // Users
@@ -97,6 +98,9 @@ export class MemStorage implements IStorage {
       ...insertUser,
       id,
       role: insertUser.role || "provider",
+      profession: insertUser.profession || null,
+      bio: insertUser.bio || null,
+      location: insertUser.location || null,
       rating: null,
       reviewCount: null,
       isActive: true,
@@ -205,4 +209,5 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Use Supabase storage
+export const storage = new SupabaseStorage();

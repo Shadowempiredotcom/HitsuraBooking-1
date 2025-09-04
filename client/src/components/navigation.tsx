@@ -1,18 +1,43 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogOut } from "lucide-react";
 import Logo from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Navigation() {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user, signOut } = useAuth();
+  const { toast } = useToast();
 
-  const navItems = [
-    { path: "/", label: "Home", testId: "nav-home" },
-    { path: "/dashboard", label: "Dashboard", testId: "nav-dashboard" },
-    { path: "/booking", label: "Booking", testId: "nav-booking" },
-    { path: "/admin", label: "Admin", testId: "nav-admin" },
-  ];
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      toast({ title: "Success", description: "Signed out successfully" });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to sign out", variant: "destructive" });
+    }
+  };
+
+  const getNavItems = () => {
+    if (!user) {
+      return [
+        { path: "/", label: "Home", testId: "nav-home" },
+        { path: "/booking", label: "Booking", testId: "nav-booking" },
+      ];
+    }
+    
+    return [
+      { path: "/", label: "Home", testId: "nav-home" },
+      { path: "/dashboard", label: "Dashboard", testId: "nav-dashboard" },
+      { path: "/booking", label: "Booking", testId: "nav-booking" },
+      ...(user.user_metadata?.role === 'admin' ? [{ path: "/admin", label: "Admin", testId: "nav-admin" }] : []),
+    ];
+  };
+
+  const navItems = getNavItems();
 
   const isActive = (path: string) => {
     if (path === "/") return location === "/";
@@ -45,6 +70,17 @@ export default function Navigation() {
                 {item.label}
               </Link>
             ))}
+            {user && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={handleSignOut}
+                data-testid="button-signout"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Sign Out
+              </Button>
+            )}
           </div>
           
           {/* Mobile Menu Button */}
@@ -76,6 +112,21 @@ export default function Navigation() {
                   {item.label}
                 </Link>
               ))}
+              {user && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => {
+                    handleSignOut();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="justify-start"
+                  data-testid="mobile-button-signout"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
+              )}
             </div>
           </div>
         )}

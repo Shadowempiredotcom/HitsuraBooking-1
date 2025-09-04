@@ -1,10 +1,59 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertServiceSchema, insertAppointmentSchema, insertScheduleSchema } from "@shared/schema";
+import { authService } from "./lib/auth";
+import { insertUserSchema, insertServiceSchema, insertAppointmentSchema, insertScheduleSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication routes
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const { email, password, name, username, profession, bio, location } = req.body;
+      const result = await authService.signUp(email, password, {
+        name,
+        username,
+        profession,
+        bio,
+        location
+      });
+      res.json({ user: result.user, session: result.session });
+    } catch (error) {
+      console.error('Signup error:', error);
+      res.status(400).json({ message: error instanceof Error ? error.message : "Signup failed" });
+    }
+  });
+
+  app.post("/api/auth/signin", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      const result = await authService.signIn(email, password);
+      res.json({ user: result.user, session: result.session });
+    } catch (error) {
+      console.error('Signin error:', error);
+      res.status(400).json({ message: error instanceof Error ? error.message : "Signin failed" });
+    }
+  });
+
+  app.post("/api/auth/signout", async (req, res) => {
+    try {
+      await authService.signOut();
+      res.json({ message: "Signed out successfully" });
+    } catch (error) {
+      console.error('Signout error:', error);
+      res.status(400).json({ message: error instanceof Error ? error.message : "Signout failed" });
+    }
+  });
+
+  app.get("/api/auth/user", async (req, res) => {
+    try {
+      const user = await authService.getCurrentUser();
+      res.json({ user });
+    } catch (error) {
+      res.status(401).json({ message: "Not authenticated" });
+    }
+  });
+
   // Services routes
   app.get("/api/providers/:providerId/services", async (req, res) => {
     try {
@@ -149,6 +198,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch admin stats" });
     }
+  });
+
+  // Config endpoint for frontend
+  app.get("/api/config", async (req, res) => {
+    res.json({
+      supabaseUrl: process.env.SUPABASE_URL || '',
+      supabaseAnonKey: process.env.SUPABASE_ANON_KEY || ''
+    });
   });
 
   const httpServer = createServer(app);

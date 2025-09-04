@@ -1,17 +1,22 @@
 import { useState } from "react";
 import { useRoute, useLocation } from "wouter";
-import { Star, MapPin, Check } from "lucide-react";
+import { Star, MapPin, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { mockProvider, mockServices, mockTimeSlots } from "@/lib/mock-data";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { format, addDays } from "date-fns";
 
 export default function Booking() {
   const [, params] = useRoute("/booking/:providerId?");
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const providerId = params?.providerId || "maria-santos";
   
   const [selectedService, setSelectedService] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -21,6 +26,35 @@ export default function Booking() {
     phone: "",
     email: "",
     specialRequests: ""
+  });
+
+  // Fetch provider data
+  const { data: provider, isLoading: providerLoading } = useQuery({
+    queryKey: ['/api/providers', providerId],
+  });
+
+  // Fetch services
+  const { data: services, isLoading: servicesLoading } = useQuery({
+    queryKey: ['/api/providers', providerId, 'services'],
+  });
+
+  // Create appointment mutation
+  const createAppointmentMutation = useMutation({
+    mutationFn: (appointmentData: any) => apiRequest('/api/appointments', {
+      method: 'POST',
+      body: JSON.stringify(appointmentData)
+    }),
+    onSuccess: () => {
+      toast({ title: "Success", description: "Appointment booked successfully!" });
+      setLocation("/confirmation");
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Error", 
+        description: "Failed to book appointment",
+        variant: "destructive" 
+      });
+    }
   });
 
   // Generate next 14 days for date selection
@@ -55,13 +89,60 @@ export default function Booking() {
   const handleBooking = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedService || !selectedDate || !selectedTime || !clientForm.fullName || !clientForm.phone) {
-      alert("Please fill in all required fields and select service, date, and time.");
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields and select service, date, and time.",
+        variant: "destructive"
+      });
       return;
     }
-    setLocation("/confirmation");
+
+    const selectedServiceData = (servicesData as any[])?.find((s: any) => s.id === selectedService);
+    if (!selectedServiceData) {
+      toast({
+        title: "Error",
+        description: "Selected service not found",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Create appointment date from selected date and time
+    const appointmentDate = new Date(`2024-12-${selectedDate} ${selectedTime}:00`);
+    
+    const appointmentData = {
+      providerId,
+      serviceId: selectedService,
+      clientName: clientForm.fullName,
+      clientPhone: clientForm.phone,
+      clientEmail: clientForm.email || null,
+      specialRequests: clientForm.specialRequests || null,
+      appointmentDate: appointmentDate.toISOString(),
+      status: "pending"
+    };
+
+    createAppointmentMutation.mutate(appointmentData);
   };
 
-  const selectedServiceData = mockServices.find(s => s.id === selectedService);
+  // Use fallback data for now until backend is properly connected
+  const providerData = (provider && Object.keys(provider).length > 0) ? provider : mockProvider;
+  const servicesData = (services && Array.isArray(services) && services.length > 0) 
+    ? services 
+    : mockServices.filter(s => s.status === 'active');
+    
+  const selectedServiceData = servicesData.find((s: any) => s.id === selectedService);
+
+  // Show loading state
+  if (providerLoading || servicesLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="animate-spin rounded-full h-8 w-8 mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading provider information...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8" data-testid="booking-page">
@@ -70,28 +151,28 @@ export default function Booking() {
         <CardContent className="p-6">
           <div className="flex items-center space-x-4 mb-4">
             <img
-              src={mockProvider.avatar}
-              alt={`${mockProvider.name} - ${mockProvider.profession}`}
+              src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?ixlib=rb-4.0.3&auto=format&fit=crop&w=80&h=80"
+              alt={`${(providerData as any)?.name} - ${(providerData as any)?.profession}`}
               className="w-20 h-20 rounded-full object-cover border-2 border-primary"
               data-testid="img-provider-avatar"
             />
             <div>
-              <h1 className="text-2xl font-bold text-foreground" data-testid="text-provider-name">{mockProvider.name}</h1>
-              <p className="text-muted-foreground" data-testid="text-provider-profession">{mockProvider.profession}</p>
+              <h1 className="text-2xl font-bold text-foreground" data-testid="text-provider-name">{(providerData as any)?.name}</h1>
+              <p className="text-muted-foreground" data-testid="text-provider-profession">{(providerData as any)?.profession}</p>
               <div className="flex items-center space-x-4 mt-2">
                 <div className="flex items-center text-yellow-500">
                   <Star className="w-4 h-4 fill-current" />
-                  <span className="ml-1 text-sm text-foreground" data-testid="text-provider-rating">{mockProvider.rating}</span>
-                  <span className="text-sm text-muted-foreground ml-1" data-testid="text-provider-reviews">({mockProvider.reviewCount} reviews)</span>
+                  <span className="ml-1 text-sm text-foreground" data-testid="text-provider-rating">{(providerData as any)?.rating || 5}</span>
+                  <span className="text-sm text-muted-foreground ml-1" data-testid="text-provider-reviews">({(providerData as any)?.reviewCount || 0} reviews)</span>
                 </div>
                 <div className="flex items-center text-muted-foreground">
                   <MapPin className="w-4 h-4 mr-1" />
-                  <span className="text-sm" data-testid="text-provider-location">{mockProvider.location}</span>
+                  <span className="text-sm" data-testid="text-provider-location">{(providerData as any)?.location}</span>
                 </div>
               </div>
             </div>
           </div>
-          <p className="text-muted-foreground" data-testid="text-provider-bio">{mockProvider.bio}</p>
+          <p className="text-muted-foreground" data-testid="text-provider-bio">{(providerData as any)?.bio}</p>
         </CardContent>
       </Card>
       
@@ -102,7 +183,7 @@ export default function Booking() {
             <h2 className="text-xl font-semibold text-foreground mb-6">Select a Service</h2>
             
             <div className="space-y-4">
-              {mockServices.filter(s => s.status === 'active').map((service) => (
+              {(servicesData as any[])?.map((service: any) => (
                 <div
                   key={service.id}
                   className={`border rounded-lg p-4 cursor-pointer hover:bg-accent/50 transition-colors ${
@@ -286,8 +367,17 @@ export default function Booking() {
                 </div>
               </div>
               
-              <Button type="submit" className="w-full text-lg py-4" data-testid="button-book-appointment">
-                Book Appointment
+              <Button 
+                type="submit" 
+                className="w-full text-lg py-4" 
+                disabled={createAppointmentMutation.isPending}
+                data-testid="button-book-appointment"
+              >
+                {createAppointmentMutation.isPending ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Booking...</>
+                ) : (
+                  "Book Appointment"
+                )}
               </Button>
             </div>
           </form>

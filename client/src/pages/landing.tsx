@@ -5,17 +5,79 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { Bus, CalendarCheck } from "lucide-react";
+import { Bus, CalendarCheck, Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Landing() {
   const [, setLocation] = useLocation();
   const [providerForm, setProviderForm] = useState({ email: "", password: "" });
+  const [signupForm, setSignupForm] = useState({
+    email: "",
+    password: "",
+    name: "",
+    username: "",
+    profession: "",
+    bio: "",
+    location: ""
+  });
   const [clientCode, setClientCode] = useState("");
+  const [isSignup, setIsSignup] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { signIn, signUp, user } = useAuth();
+  const { toast } = useToast();
 
-  const handleProviderLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Mock login - redirect to dashboard
+  // Redirect if already logged in
+  if (user) {
     setLocation("/dashboard");
+    return null;
+  }
+
+  const handleProviderLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await signIn(providerForm.email, providerForm.password);
+      toast({ title: "Success", description: "Logged in successfully" });
+      setLocation("/dashboard");
+    } catch (error) {
+      console.error('Login error:', error);
+      toast({ 
+        title: "Error", 
+        description: error instanceof Error ? error.message : "Login failed",
+        variant: "destructive" 
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleProviderSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await signUp(signupForm.email, signupForm.password, {
+        name: signupForm.name,
+        username: signupForm.username,
+        profession: signupForm.profession,
+        bio: signupForm.bio,
+        location: signupForm.location
+      });
+      toast({ 
+        title: "Success", 
+        description: "Account created! Please check your email to verify your account." 
+      });
+      setIsSignup(false);
+    } catch (error) {
+      console.error('Signup error:', error);
+      toast({ 
+        title: "Error", 
+        description: error instanceof Error ? error.message : "Signup failed",
+        variant: "destructive" 
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleClientAccess = (e: React.FormEvent) => {
@@ -51,40 +113,126 @@ export default function Landing() {
                   <p className="text-muted-foreground">Manage your services and bookings</p>
                 </div>
                 
-                <form onSubmit={handleProviderLogin} className="space-y-4" data-testid="form-provider-login">
-                  <div>
-                    <Label htmlFor="provider-email" className="block text-sm font-medium text-foreground mb-2">Email</Label>
-                    <Input
-                      id="provider-email"
-                      type="email"
-                      placeholder="provider@example.com"
-                      value={providerForm.email}
-                      onChange={(e) => setProviderForm({ ...providerForm, email: e.target.value })}
-                      required
-                      data-testid="input-provider-email"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="provider-password" className="block text-sm font-medium text-foreground mb-2">Password</Label>
-                    <Input
-                      id="provider-password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={providerForm.password}
-                      onChange={(e) => setProviderForm({ ...providerForm, password: e.target.value })}
-                      required
-                      data-testid="input-provider-password"
-                    />
-                  </div>
-                  <Button type="submit" className="w-full" data-testid="button-provider-signin">
-                    Sign In as Provider
-                  </Button>
-                </form>
+                {!isSignup ? (
+                  <form onSubmit={handleProviderLogin} className="space-y-4" data-testid="form-provider-login">
+                    <div>
+                      <Label htmlFor="provider-email" className="block text-sm font-medium text-foreground mb-2">Email</Label>
+                      <Input
+                        id="provider-email"
+                        type="email"
+                        placeholder="provider@example.com"
+                        value={providerForm.email}
+                        onChange={(e) => setProviderForm({ ...providerForm, email: e.target.value })}
+                        required
+                        data-testid="input-provider-email"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="provider-password" className="block text-sm font-medium text-foreground mb-2">Password</Label>
+                      <Input
+                        id="provider-password"
+                        type="password"
+                        placeholder="••••••••"
+                        value={providerForm.password}
+                        onChange={(e) => setProviderForm({ ...providerForm, password: e.target.value })}
+                        required
+                        data-testid="input-provider-password"
+                      />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={loading} data-testid="button-provider-signin">
+                      {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                      {loading ? "Signing In..." : "Sign In as Provider"}
+                    </Button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleProviderSignup} className="space-y-4" data-testid="form-provider-signup">
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="signup-name" className="block text-sm font-medium text-foreground mb-2">Full Name</Label>
+                        <Input
+                          id="signup-name"
+                          type="text"
+                          placeholder="Maria Santos"
+                          value={signupForm.name}
+                          onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })}
+                          required
+                          data-testid="input-signup-name"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="signup-username" className="block text-sm font-medium text-foreground mb-2">Username</Label>
+                        <Input
+                          id="signup-username"
+                          type="text"
+                          placeholder="maria-santos"
+                          value={signupForm.username}
+                          onChange={(e) => setSignupForm({ ...signupForm, username: e.target.value })}
+                          required
+                          data-testid="input-signup-username"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="signup-email" className="block text-sm font-medium text-foreground mb-2">Email</Label>
+                      <Input
+                        id="signup-email"
+                        type="email"
+                        placeholder="provider@example.com"
+                        value={signupForm.email}
+                        onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
+                        required
+                        data-testid="input-signup-email"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="signup-password" className="block text-sm font-medium text-foreground mb-2">Password</Label>
+                      <Input
+                        id="signup-password"
+                        type="password"
+                        placeholder="••••••••"
+                        value={signupForm.password}
+                        onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
+                        required
+                        data-testid="input-signup-password"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="signup-profession" className="block text-sm font-medium text-foreground mb-2">Profession</Label>
+                      <Input
+                        id="signup-profession"
+                        type="text"
+                        placeholder="Professional Hairdresser"
+                        value={signupForm.profession}
+                        onChange={(e) => setSignupForm({ ...signupForm, profession: e.target.value })}
+                        data-testid="input-signup-profession"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="signup-location" className="block text-sm font-medium text-foreground mb-2">Location</Label>
+                      <Input
+                        id="signup-location"
+                        type="text"
+                        placeholder="Makati, Metro Manila"
+                        value={signupForm.location}
+                        onChange={(e) => setSignupForm({ ...signupForm, location: e.target.value })}
+                        data-testid="input-signup-location"
+                      />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={loading} data-testid="button-provider-signup">
+                      {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                      {loading ? "Creating Account..." : "Create Provider Account"}
+                    </Button>
+                  </form>
+                )}
                 
                 <div className="mt-4 text-center">
-                  <a href="#" className="text-sm text-primary hover:underline" data-testid="link-create-account">
-                    Create Provider Account
-                  </a>
+                  <button 
+                    onClick={() => setIsSignup(!isSignup)}
+                    className="text-sm text-primary hover:underline" 
+                    data-testid="link-toggle-auth"
+                  >
+                    {isSignup ? "Already have an account? Sign In" : "Create Provider Account"}
+                  </button>
                 </div>
               </CardContent>
             </Card>

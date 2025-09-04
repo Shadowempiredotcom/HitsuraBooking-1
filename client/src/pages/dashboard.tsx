@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Edit, Trash2, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,11 +10,37 @@ import StatsCard from "@/components/stats-card";
 import ServiceModal from "@/components/service-modal";
 import NotificationsDropdown from "@/components/notifications-dropdown";
 import { mockServices, mockAppointments, mockSchedule } from "@/lib/mock-data";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
 
 export default function Dashboard() {
   const [services, setServices] = useState(mockServices);
   const [appointments, setAppointments] = useState(mockAppointments);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
+  const { user, loading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!loading && !user) {
+      setLocation("/");
+    }
+  }, [user, loading, setLocation]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
 
   const handleAddService = (serviceData: any) => {
     const newService = {
@@ -54,7 +80,7 @@ export default function Dashboard() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
           <div>
             <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="heading-dashboard">Provider Dashboard</h1>
-            <p className="text-muted-foreground" data-testid="text-welcome">Welcome back, Maria Santos</p>
+            <p className="text-muted-foreground" data-testid="text-welcome">Welcome back, {user.user_metadata?.name || user.email}</p>
           </div>
           <div className="flex items-center space-x-4 mt-4 sm:mt-0">
             <NotificationsDropdown />

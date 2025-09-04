@@ -94,8 +94,9 @@ export class MemStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
     const user: User = { 
-      ...insertUser, 
+      ...insertUser,
       id,
+      role: insertUser.role || "provider",
       rating: null,
       reviewCount: null,
       isActive: true,
@@ -121,6 +122,8 @@ export class MemStorage implements IStorage {
     const newService: Service = {
       ...service,
       id,
+      description: service.description || null,
+      status: service.status || "active",
       createdAt: new Date()
     };
     this.services.set(id, newService);
@@ -156,6 +159,9 @@ export class MemStorage implements IStorage {
     const newAppointment: Appointment = {
       ...appointment,
       id,
+      status: appointment.status || "pending",
+      clientEmail: appointment.clientEmail || null,
+      specialRequests: appointment.specialRequests || null,
       createdAt: new Date()
     };
     this.appointments.set(id, newAppointment);
@@ -180,7 +186,11 @@ export class MemStorage implements IStorage {
 
   async createSchedule(schedule: InsertSchedule): Promise<Schedule> {
     const id = randomUUID();
-    const newSchedule: Schedule = { ...schedule, id };
+    const newSchedule: Schedule = { 
+      ...schedule, 
+      id,
+      isAvailable: schedule.isAvailable !== undefined ? schedule.isAvailable : true
+    };
     this.schedules.set(id, newSchedule);
     return newSchedule;
   }

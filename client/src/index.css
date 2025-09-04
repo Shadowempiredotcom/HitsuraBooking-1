@@ -1,0 +1,128 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(57, 30%, 98%);
+  --foreground: hsl(215, 25%, 15%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(215, 25%, 15%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(215, 25%, 15%);
+  --primary: hsl(168, 76%, 24%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(350, 89%, 70%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(215, 16%, 47%);
+  --muted-foreground: hsl(215, 20%, 65%);
+  --accent: hsl(168, 44%, 90%);
+  --accent-foreground: hsl(168, 76%, 24%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(215, 28%, 90%);
+  --input: hsl(215, 28%, 90%);
+  --ring: hsl(168, 76%, 24%);
+  --sidebar: hsl(0, 0%, 100%);
+  --sidebar-foreground: hsl(215, 25%, 15%);
+  --sidebar-primary: hsl(168, 76%, 24%);
+  --sidebar-primary-foreground: hsl(0, 0%, 100%);
+  --sidebar-accent: hsl(168, 44%, 90%);
+  --sidebar-accent-foreground: hsl(168, 76%, 24%);
+  --sidebar-border: hsl(215, 28%, 90%);
+  --sidebar-ring: hsl(168, 76%, 24%);
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Menlo, monospace;
+  --radius: 8px;
+  --shadow-2xs: 0px 2px 0px 0px hsl(168 76% 24% / 0.00);
+  --shadow-xs: 0px 2px 0px 0px hsl(168 76% 24% / 0.00);
+  --shadow-sm: 0px 2px 0px 0px hsl(168 76% 24% / 0.00), 0px 1px 2px -1px hsl(168 76% 24% / 0.00);
+  --shadow: 0px 2px 0px 0px hsl(168 76% 24% / 0.00), 0px 1px 2px -1px hsl(168 76% 24% / 0.00);
+  --shadow-md: 0px 2px 0px 0px hsl(168 76% 24% / 0.00), 0px 2px 4px -1px hsl(168 76% 24% / 0.00);
+  --shadow-lg: 0px 2px 0px 0px hsl(168 76% 24% / 0.00), 0px 4px 6px -1px hsl(168 76% 24% / 0.00);
+  --shadow-xl: 0px 2px 0px 0px hsl(168 76% 24% / 0.00), 0px 8px 10px -1px hsl(168 76% 24% / 0.00);
+  --shadow-2xl: 0px 2px 0px 0px hsl(168 76% 24% / 0.00);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+}
+
+.dark {
+  --background: hsl(215, 25%, 8%);
+  --foreground: hsl(57, 30%, 95%);
+  --card: hsl(215, 25%, 12%);
+  --card-foreground: hsl(57, 30%, 95%);
+  --popover: hsl(215, 25%, 8%);
+  --popover-foreground: hsl(57, 30%, 95%);
+  --primary: hsl(168, 76%, 35%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(350, 89%, 65%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(215, 16%, 20%);
+  --muted-foreground: hsl(215, 20%, 60%);
+  --accent: hsl(168, 44%, 15%);
+  --accent-foreground: hsl(168, 76%, 70%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(215, 28%, 20%);
+  --input: hsl(215, 28%, 20%);
+  --ring: hsl(168, 76%, 35%);
+  --sidebar: hsl(215, 25%, 12%);
+  --sidebar-foreground: hsl(57, 30%, 95%);
+  --sidebar-primary: hsl(168, 76%, 35%);
+  --sidebar-primary-foreground: hsl(0, 0%, 100%);
+  --sidebar-accent: hsl(168, 44%, 15%);
+  --sidebar-accent-foreground: hsl(168, 76%, 70%);
+  --sidebar-border: hsl(215, 28%, 20%);
+  --sidebar-ring: hsl(168, 76%, 35%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+.baybayin-h {
+  font-family: 'Georgia', serif;
+  font-weight: bold;
+  transform: scaleX(1.2);
+}
+
+.booking-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.time-slot {
+  transition: all 0.2s ease;
+}
+
+.time-slot:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.15);
+}
+
+.floating-notification {
+  animation: slideInRight 0.3s ease-out;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.section-transition {
+  transition: all 0.3s ease-in-out;
+}

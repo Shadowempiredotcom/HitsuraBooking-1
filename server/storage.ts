@@ -1,6 +1,5 @@
 import { type User, type InsertUser, type Service, type InsertService, type Appointment, type InsertAppointment, type Schedule, type InsertSchedule } from "@shared/schema";
 import { randomUUID } from "crypto";
-import { SupabaseStorage } from "./lib/supabase-storage";
 
 export interface IStorage {
   // Users
@@ -209,5 +208,13 @@ export class MemStorage implements IStorage {
   }
 }
 
-// Use Supabase storage
-export const storage = new SupabaseStorage();
+// Choose storage implementation based on environment
+let storageImpl: IStorage;
+if (process.env.DATABASE_URL && process.env.DATABASE_URL.length > 0) {
+  const { SupabaseStorage } = await import("./lib/supabase-storage");
+  storageImpl = new SupabaseStorage();
+} else {
+  storageImpl = new MemStorage();
+}
+
+export const storage: IStorage = storageImpl;

@@ -208,6 +208,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Health check endpoint
+  app.get("/api/health", async (_req, res) => {
+    const health: any = {
+      uptimeMs: process.uptime() * 1000,
+      storage: storage.constructor.name,
+      database: { configured: Boolean(process.env.DATABASE_URL), ok: false, error: null as null | string },
+      supabase: { configured: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY), ok: false, error: null as null | string },
+    };
+
+    // Test database if configured
+    if (health.database.configured) {
+      try {
+        const { sql } = await import("drizzle-orm");
+        const { db } = await import("./lib/database");
+        await db.execute(sql`select 1`);
+        health.database.ok = true;
+      } catch (e: any) {
+        health.database.error = e?.message || String(e);
+      }
+    }
+
+    // Test supabase if configured
+    try {
+      const { isSupabaseConfigured, getSupabase } = await import("./lib/supabase");
+      if (isSupabaseConfigured) {
+        const supabase = getSupabase();
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        health.supabase.ok = true;
+      }
+    } catch (e: any) {
+      health.supabase.error = e?.message || String(e);
+    }
+
+    res.json(health);
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

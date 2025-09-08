@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { getSupabase, isSupabaseConfigured } from './supabase';
 import type { User } from '@shared/schema';
 
 export class AuthService {
@@ -9,6 +9,8 @@ export class AuthService {
     bio?: string;
     location?: string;
   }) {
+    if (!isSupabaseConfigured) throw new Error('Auth not available: Supabase not configured');
+    const supabase = getSupabase();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -29,6 +31,8 @@ export class AuthService {
   }
 
   async signIn(email: string, password: string) {
+    if (!isSupabaseConfigured) throw new Error('Auth not available: Supabase not configured');
+    const supabase = getSupabase();
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -39,17 +43,23 @@ export class AuthService {
   }
 
   async signOut() {
+    if (!isSupabaseConfigured) return;
+    const supabase = getSupabase();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
   }
 
   async getCurrentUser() {
+    if (!isSupabaseConfigured) throw new Error('Auth not available: Supabase not configured');
+    const supabase = getSupabase();
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error) throw error;
     return user;
   }
 
   async getSession() {
+    if (!isSupabaseConfigured) throw new Error('Auth not available: Supabase not configured');
+    const supabase = getSupabase();
     const { data: { session }, error } = await supabase.auth.getSession();
     if (error) throw error;
     return session;
